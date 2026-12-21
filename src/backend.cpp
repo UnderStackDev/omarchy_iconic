@@ -569,10 +569,19 @@ int Backend::reapplyAppEdits() {
     refreshApps();
     seedAppEdits();
     int fixed = 0;
+    bool removed = false;
     for (auto it = m_appEdits.constBegin(); it != m_appEdits.constEnd(); ++it) {
         const DesktopEntries::Entry *entry = findApp(it.key());
         if (!entry)
             continue;  // uninstalled for now; the edit waits
+        // The package removed or renamed its launcher: our copy would linger
+        // in the menu. Flatpak's folder can be missing from XDG_DATA_DIRS, so
+        // its copies stay.
+        if (entry->override && entry->originalPath.isEmpty() && entry->source != DesktopEntries::Source::Flatpak) {
+            removed = QFile::remove(entry->path) || removed;
+            refreshApps();
+            continue;
+        }
         const QJsonObject want = it.value().toObject();
         const QString name = want.value("name").toString(entry->name);
         const QString icon = want.value("icon").toString(entry->icon);
@@ -606,7 +615,7 @@ int Backend::reapplyAppEdits() {
         else
             ++fixed;
     }
-    if (fixed > 0) {
+    if (fixed > 0 || removed) {
         DesktopEntries::refreshDatabase();
         refreshApps();
     }
