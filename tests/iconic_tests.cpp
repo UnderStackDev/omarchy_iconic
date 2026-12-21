@@ -296,6 +296,35 @@ private slots:
         QFile::remove(user + "/Chat.desktop");
     }
 
+    void copiesOfLaunchersThatAreGoneAreRemoved()
+    {
+        const QString h = m_home.path();
+        const QString user = h + "/.local/share/applications";
+        const QByteArray original = "[Desktop Entry]\nType=Application\nName=Tool\nIcon=tool\n";
+        write(h + "/system/applications/tool.desktop", original);
+        write(h + "/system/applications/flat.desktop", original + "X-Flatpak=org.flat\n");
+        Backend backend(nullptr, m_gsettings, "/usr/bin/omarchy_iconic");
+        QVERIFY(backend.saveApp("tool", "Tool", "custom", false));
+        QVERIFY(backend.saveApp("flat", "Flat", "custom", false));
+
+        // The package renames its launcher: our copy would show the app twice.
+        QFile::remove(h + "/system/applications/tool.desktop");
+        // Flatpak's folder may just be missing from this session's XDG_DATA_DIRS.
+        QFile::remove(h + "/system/applications/flat.desktop");
+        QCOMPARE(backend.reapplyAppEdits(), 0);
+        QVERIFY(!QFile::exists(user + "/tool.desktop"));
+        QVERIFY(QFile::exists(user + "/flat.desktop"));
+
+        // Installed again: the change comes back.
+        write(h + "/system/applications/tool.desktop", original);
+        QCOMPARE(backend.reapplyAppEdits(), 1);
+        QCOMPARE(DesktopEntries::value(user + "/tool.desktop", "Icon"), QString("custom"));
+
+        QVERIFY(backend.resetApp("tool"));
+        QVERIFY(backend.resetApp("flat"));
+        QFile::remove(h + "/system/applications/tool.desktop");
+    }
+
     void onlyUnusedUserThemesCanBeRemoved()
     {
         write(m_home.path() + "/gsettings.value", "Plain");
