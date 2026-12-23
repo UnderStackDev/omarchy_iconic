@@ -1,5 +1,12 @@
 # Iconic
 
+> **No longer maintained (December 2026).** I don't use Omarchy myself anymore,
+> so I can't test or fix Iconic there. Omarchy has also changed how it handles
+> app icons since the last version, so parts of Iconic may not work on newer
+> releases. The code stays here under the MIT license: you are welcome to fork
+> it. On GNOME there is a separate
+> [Iconic for GNOME](https://github.com/UnderStackDev/gnome_iconic).
+
 Change your icon theme and tidy up your app launcher in
 [Omarchy](https://omarchy.org).
 
